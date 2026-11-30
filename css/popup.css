@@ -77,7 +77,7 @@
   transition: background-color var(--transition);
 }
 
-.popup__messengers {
+.popup__other {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -86,13 +86,13 @@
   border-top: 1px solid var(--color-line);
 }
 
-.popup__messengers-title {
+.popup__other-title {
   flex-basis: 100%;
   font-size: var(--fs-small);
   color: var(--color-text-muted);
 }
 
-.popup__messenger {
+.popup__other-button {
   flex: 1 1 0;
   min-height: 48px;
   padding: 0 12px;
@@ -164,7 +164,7 @@
 }
 
 @media (max-width: 480px) {
-  .popup__messenger {
+  .popup__other-button {
     flex-basis: 100%;
   }
 }
