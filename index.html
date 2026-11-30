@@ -12,13 +12,14 @@
   <link rel="preload" href="fonts/fira-sans-400-cyr.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/hero.webp" as="image" media="(min-width: 769px)">
   <link rel="preload" href="img/hero-m.webp" as="image" media="(max-width: 768px)">
-  <link rel="stylesheet" href="css/base.css?v=15">
-  <link rel="stylesheet" href="css/form.css?v=15">
-  <link rel="stylesheet" href="css/hero.css?v=15">
-  <link rel="stylesheet" href="css/blocks.css?v=15">
-  <link rel="stylesheet" href="css/razrez.css?v=15">
-  <link rel="stylesheet" href="css/tehnadzor.css?v=15">
-  <link rel="stylesheet" href="css/popup.css?v=15">
+  <link rel="stylesheet" href="css/base.css?v=16">
+  <link rel="stylesheet" href="css/form.css?v=16">
+  <link rel="stylesheet" href="css/hero.css?v=16">
+  <link rel="stylesheet" href="css/blocks.css?v=16">
+  <link rel="stylesheet" href="css/razrez.css?v=16">
+  <link rel="stylesheet" href="css/tehnadzor.css?v=16">
+  <link rel="stylesheet" href="css/eshche.css?v=16">
+  <link rel="stylesheet" href="css/popup.css?v=16">
 </head>
 <body class="page page--with-bar">
 
@@ -535,36 +536,68 @@
   <section class="section section--concrete" id="eshche">
     <div class="container">
       <div class="section__head">
-        <h2 class="section__title reveal">Что ещё делаем</h2>
-        <p class="section__lead reveal reveal--d1">Начинаем со&nbsp;стяжки или штукатурки. Нужно сначала что-то снести или поставить стены, а&nbsp;потом зашпатлевать и&nbsp;покрасить, сделаем и&nbsp;это. Цену считаем на&nbsp;замере.</p>
+        <h2 class="section__title reveal">Ведём объект целиком</h2>
+        <p class="section__lead reveal reveal--d1">Начинаем со&nbsp;стяжки или штукатурки. Если до&nbsp;них нужно снести старое или поставить стены, а&nbsp;после зашпатлевать и&nbsp;покрасить, сделаем и&nbsp;это.</p>
       </div>
-      <div class="includes">
-        <div class="includes__col reveal">
-          <h3 class="label includes__title">Демонтаж и&nbsp;стены</h3>
-          <ul class="ticks">
-            <li class="ticks__item">Демонтаж старой стяжки, покрытий и&nbsp;перегородок</li>
-            <li class="ticks__item">Возведение стен и&nbsp;перегородок</li>
-          </ul>
-        </div>
-        <div class="includes__col reveal reveal--d1">
-          <h3 class="label includes__title">Под стяжку</h3>
-          <ul class="ticks">
-            <li class="ticks__item">Утеплитель</li>
-            <li class="ticks__item">Трубы тёплого пола</li>
-            <li class="ticks__item">Звукоизоляция Шуманет</li>
-            <li class="ticks__item">Разводка электрики</li>
-          </ul>
-        </div>
-        <div class="includes__col reveal reveal--d2">
-          <h3 class="label includes__title">После штукатурки</h3>
-          <ul class="ticks">
-            <li class="ticks__item">Механизированная шпатлёвка стен</li>
-            <li class="ticks__item">Покраска</li>
-          </ul>
-        </div>
-      </div>
+
+      <ol class="stages">
+        <li class="stage reveal">
+          <div class="stage__media">
+            <img class="stage__image" src="img/eshche-podgotovka.webp" width="960" height="640" alt="Рабочий кладёт газоблок новой перегородки в квартире после демонтажа" loading="lazy">
+            <p class="stage__badge"><span class="stage__number">01</span><span class="label stage__tag">До стяжки и&nbsp;штукатурки</span></p>
+          </div>
+          <div class="stage__body">
+            <h3 class="stage__title">Подготовка</h3>
+            <ul class="stage__works">
+              <li class="stage__work"><b class="stage__name">Демонтаж</b><span class="stage__text">Снимем старую стяжку, плитку и&nbsp;покрытия, сломаем лишние перегородки.</span></li>
+              <li class="stage__work"><b class="stage__name">Возведение стен</b><span class="stage__text">Поставим стены и&nbsp;перегородки там, где их&nbsp;нет, и&nbsp;сразу заштукатурим.</span></li>
+              <li class="stage__work"><b class="stage__name">Утеплитель и&nbsp;Шуманет</b><span class="stage__text">Уложим утеплитель и&nbsp;звукоизоляцию под&nbsp;стяжку.</span></li>
+              <li class="stage__work"><b class="stage__name">Тёплый пол и&nbsp;электрика</b><span class="stage__text">Разложим трубы тёплого пола и&nbsp;разведём электрику до&nbsp;заливки.</span></li>
+            </ul>
+            <p class="stage__note">Основание можно подготовить самим: тогда приедем на&nbsp;готовое.</p>
+          </div>
+        </li>
+
+        <li class="stage stage--main reveal reveal--d1">
+          <div class="stage__media">
+            <img class="stage__image" src="img/mashina-m.webp" width="820" height="547" alt="Растворная машина для полусухой стяжки во дворе жилого дома" loading="lazy">
+            <p class="stage__badge"><span class="stage__number">02</span><span class="label stage__tag">С&nbsp;этого начинаем</span></p>
+          </div>
+          <div class="stage__body">
+            <h3 class="stage__title">Стяжка и&nbsp;штукатурка машиной</h3>
+            <ul class="stage__works">
+              <li class="stage__work">
+                <span class="stage__work-head"><a class="stage__name stage__link" href="#styazhka">Полусухая стяжка</a><b class="price price--on-dark stage__price"><span class="price__unit">от</span> 490 <span class="price__unit">₽/м²</span></b></span>
+                <span class="stage__text">Квартиры, дома, склады. До&nbsp;250&nbsp;м² за&nbsp;день.</span>
+              </li>
+              <li class="stage__work">
+                <span class="stage__work-head"><a class="stage__name stage__link" href="#shtukaturka">Штукатурка стен</a><b class="price price--on-dark stage__price"><span class="price__unit">от</span> 450 <span class="price__unit">₽/м²</span></b></span>
+                <span class="stage__text">Гипсовая и&nbsp;цементно-песчаная по&nbsp;маякам. До&nbsp;200&nbsp;м² стен за&nbsp;смену.</span>
+              </li>
+              <li class="stage__work"><b class="stage__name">Технадзор</b><span class="stage__text">На&nbsp;каждом объекте: принимает материалы и&nbsp;подписывает акты.</span></li>
+            </ul>
+            <a class="button button--primary stage__button" href="#raschet-forma" data-popup="popup-calc" data-source="Ведём объект целиком">Рассчитать стоимость</a>
+          </div>
+        </li>
+
+        <li class="stage reveal reveal--d2">
+          <div class="stage__media">
+            <img class="stage__image" src="img/eshche-otdelka.webp" width="960" height="640" alt="Отделочник наносит шпатлёвку на стену аппаратом безвоздушного распыления" loading="lazy">
+            <p class="stage__badge"><span class="stage__number">03</span><span class="label stage__tag">После штукатурки</span></p>
+          </div>
+          <div class="stage__body">
+            <h3 class="stage__title">Отделка стен</h3>
+            <ul class="stage__works">
+              <li class="stage__work"><b class="stage__name">Механизированная шпатлёвка</b><span class="stage__text">Наносим шпатлёвку машиной по&nbsp;готовой штукатурке, стены выходят под&nbsp;покраску.</span></li>
+              <li class="stage__work"><b class="stage__name">Покраска</b><span class="stage__text">Красим стены после шпатлёвки.</span></li>
+            </ul>
+            <p class="stage__note">Подготовку и&nbsp;отделку считаем на&nbsp;замере, вместе со&nbsp;стяжкой или штукатуркой.</p>
+          </div>
+        </li>
+      </ol>
+
       <div class="section__action">
-        <a class="button button--primary section__button" href="#kontakty" data-popup="popup-call" data-source="Что ещё делаем">Заказать звонок</a>
+        <a class="button button--outline section__button" href="#kontakty" data-popup="popup-call" data-source="Ведём объект целиком">Обсудить объект целиком</a>
       </div>
     </div>
   </section>
@@ -1217,9 +1250,9 @@
   </div>
 </dialog>
 
-<script src="js/form.js?v=15" defer></script>
-<script src="js/popup.js?v=15" defer></script>
-<script src="js/main.js?v=15" defer></script>
-<script src="js/razrez.js?v=15" defer></script>
+<script src="js/form.js?v=16" defer></script>
+<script src="js/popup.js?v=16" defer></script>
+<script src="js/main.js?v=16" defer></script>
+<script src="js/razrez.js?v=16" defer></script>
 </body>
 </html>

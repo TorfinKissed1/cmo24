@@ -1,0 +1,183 @@
+/* ============ stages (ведём объект целиком: подготовка, стяжка и штукатурка, отделка) ============ */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+/* Средний этап главный: с него клиент заходит, поэтому он тёмный и с ценами. */
+.stage--main {
+  color: var(--color-on-dark);
+  background: var(--color-navy);
+}
+
+.stage__media {
+  position: relative;
+  aspect-ratio: 3 / 2;
+}
+
+.stage__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stage__badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 18px;
+  color: var(--color-on-dark-muted);
+  background: var(--color-navy);
+}
+
+.stage--main .stage__badge {
+  color: var(--color-navy);
+  background: var(--color-orange);
+}
+
+.stage__number {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-orange);
+}
+
+.stage--main .stage__number {
+  color: var(--color-navy);
+}
+
+.stage__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  padding: var(--card-pad);
+}
+
+.stage__title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.6vw, 36px);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: var(--ls-display);
+}
+
+.stage__works {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-line);
+}
+
+.stage__work {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.stage--main .stage__works,
+.stage--main .stage__work {
+  border-color: var(--color-line-dark);
+}
+
+.stage__work-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.stage__name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.stage__link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-dark-strong);
+  text-underline-offset: 4px;
+  transition: color var(--transition);
+}
+
+.stage__price {
+  font-size: 28px;
+}
+
+.stage__text {
+  font-size: var(--fs-small);
+  color: var(--color-text-muted);
+}
+
+.stage--main .stage__text {
+  color: var(--color-on-dark-muted);
+}
+
+.stage__note {
+  padding-left: 14px;
+  margin-top: auto;
+  font-size: var(--fs-small);
+  color: var(--color-text-muted);
+  border-left: 3px solid var(--color-orange);
+}
+
+.stage__button {
+  margin-top: auto;
+}
+
+@media (hover: hover) {
+  .stage__link:hover {
+    color: var(--color-orange);
+  }
+}
+
+/* До 1024 px этапы друг под другом: фото слева, текст справа. */
+@media (max-width: 1024px) {
+  .stages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    flex-direction: row;
+  }
+
+  .stage__media {
+    flex: 0 0 40%;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .stage {
+    flex-direction: column;
+  }
+
+  .stage__media {
+    flex: none;
+    aspect-ratio: 16 / 10;
+  }
+
+  .stage__number {
+    font-size: 34px;
+  }
+
+  .stage__button {
+    width: 100%;
+  }
+}
