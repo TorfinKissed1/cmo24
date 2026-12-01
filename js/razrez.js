@@ -61,7 +61,20 @@
     monolit: { name: 'Бетоноконтакт', color: COLOR.contact },
   };
 
+  // Сколько успевает машина: до 250 м² стяжки за день и до 200 м² штукатурки за смену, как на карточках услуг.
+  const PER_DAY = { styazhka: 250, shtukaturka: 200 };
+
   const rub = (n) => n.toLocaleString('ru-RU') + ' ₽';
+  // После «от»: от 1 дня, от 21 дня, от 3 дней.
+  const days = (n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'дня' : 'дней');
+
+  // Чей слой: наш всегда, клиента всегда (покрытие на выбор) или зависит от того, нужна ли работа под ключ.
+  // Подготовка под стяжку и покраска стен входят в «под ключ»; ламинат, плитку и обои клиент кладёт сам.
+  function isYours(layer, state) {
+    if (layer === 'prep') return state.scope !== 'key';
+    if (layer === 'finish') return !(state.scope === 'key' && state.work === 'shtukaturka' && state.wallFinish === 'kraska');
+    return false;
+  }
 
   function initRazrez(root) {
     const form = root.querySelector('[data-razrez-form]');
@@ -69,6 +82,9 @@
     const perEl = root.querySelector('[data-razrez-per]');
     const legendEl = root.querySelector('[data-razrez-legend]');
     const badgeEl = root.querySelector('[data-razrez-badge]');
+    const labelEl = root.querySelector('[data-razrez-label]');
+    const daysEl = root.querySelector('[data-razrez-days]');
+    const extraEl = root.querySelector('[data-razrez-extra]');
     const screedSlider = form.elements.screed;
     let scene = null;
 
@@ -94,6 +110,7 @@
         wallArea: readArea(el.wall_area),
         floorFinish: el.floor_finish.value,
         wallFinish: el.wall_finish.value,
+        scope: el.scope.value,
       };
     }
 
@@ -101,31 +118,42 @@
       const floor = state.work === 'styazhka';
       const per = floor ? (state.heat ? PRICE.screedHeat : PRICE.screed) : PRICE[state.mix];
       const area = floor ? state.floorArea : state.wallArea;
+      labelEl.textContent = floor ? 'Стяжка с материалом' : 'Штукатурка с материалом';
+      extraEl.hidden = state.scope !== 'key';
       if (!area) {
         sumEl.textContent = '-';
         perEl.textContent = 'Укажите площадь';
+        daysEl.textContent = '';
         badgeEl.hidden = true;
         return;
       }
       sumEl.textContent = 'от ' + rub(per * area);
       perEl.textContent = 'от ' + rub(per) + '/м² × ' + area.toLocaleString('ru-RU') + ' м²';
+      const term = 'Работа на объекте: от ' + days(Math.ceil(area / PER_DAY[state.work])) + '.';
+      daysEl.textContent = floor ? term + ' Ходить можно через 12 часов.' : term;
       badgeEl.textContent = sumEl.textContent;
       badgeEl.hidden = false;
     }
 
-    function finishItem(finish) {
-      return finish ? [{ name: finish.name, mm: 'для примера', color: finish.color }] : [];
+    // Подпись справа от слоя: толщина у нашей работы, «сами» у того, что остаётся клиенту,
+    // «на замере» у подготовки и отделки под ключ: их цены в разрезе нет.
+    function tag(layer, state) {
+      return isYours(layer, state) ? { mm: 'сами', yours: true } : { mm: 'на замере' };
+    }
+
+    function finishItem(finish, state) {
+      return finish ? [{ name: finish.name, color: finish.color, ...tag('finish', state) }] : [];
     }
 
     function legendItems(state) {
       if (state.work === 'styazhka') {
         const items = [
-          ...finishItem(FLOOR_FINISH[state.floorFinish]),
+          ...finishItem(FLOOR_FINISH[state.floorFinish], state),
           { name: 'Стяжка', mm: state.screed + ' мм', color: COLOR.screed },
         ];
-        if (state.heat) items.push({ name: 'Трубы тёплого пола', color: COLOR.pipe });
+        if (state.heat) items.push({ name: 'Трубы тёплого пола', color: COLOR.pipe, ...tag('prep', state) });
         items.push({ name: 'Плёнка', color: COLOR.film });
-        if (state.insul) items.push({ name: 'Утеплитель', color: COLOR.insul });
+        if (state.insul) items.push({ name: 'Утеплитель', color: COLOR.insul, ...tag('prep', state) });
         items.push(
           { name: 'Демпферная лента', color: COLOR.tape },
           { name: 'Перекрытие', color: COLOR.slab },
@@ -133,7 +161,7 @@
         return items;
       }
       const items = [
-        ...finishItem(WALL_FINISH[state.wallFinish]),
+        ...finishItem(WALL_FINISH[state.wallFinish], state),
         { name: 'Штукатурка ' + MIX_NAME[state.mix], mm: state.plaster + ' мм', color: COLOR[state.mix] },
         { name: 'Маяки', color: COLOR.rail },
       ];
@@ -148,7 +176,7 @@
     function renderLegend(state) {
       legendEl.replaceChildren(...legendItems(state).map((item) => {
         const li = document.createElement('li');
-        li.className = 'razrez__legend-item';
+        li.className = 'razrez__legend-item' + (item.yours ? ' razrez__legend-item--yours' : '');
         const swatch = document.createElement('span');
         swatch.className = 'razrez__swatch';
         swatch.style.background = item.color;
@@ -195,7 +223,8 @@
       const state = readState();
       const area = state.work === 'styazhka' ? state.floorArea : state.wallArea;
       if (window.popups) {
-        window.popups.open('popup-calc', { work: state.work, area, source: '3D-разрез' });
+        const source = '3D-разрез' + (state.scope === 'key' ? ', под ключ' : '');
+        window.popups.open('popup-calc', { work: state.work, area, source });
         return;
       }
       const lead = document.querySelector('#raschet [data-lead-form]');
@@ -462,6 +491,15 @@
       return mesh;
     }
 
+    // Слой, который остаётся клиенту, полупрозрачный: сразу видно, что делаем мы, а что он сам.
+    function ghost(meshes) {
+      meshes.forEach((mesh) => {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => Object.assign(material, { transparent: true, opacity: 0.35, depthWrite: false }));
+        mesh.castShadow = false;
+      });
+    }
+
     function clearGroup() {
       group.traverse((object) => {
         if (object.geometry) object.geometry.dispose();
@@ -553,6 +591,9 @@
         finishMeshes.push(layer, plinthBack, plinthLeft);
       }
 
+      if (isYours('prep', state)) ghost([insulation, pipe].filter(Boolean));
+      if (isYours('finish', state)) ghost(finishMeshes);
+
       setSteps([
         { name: 'Демпферная лента', meshes: [tapeBack, tapeLeft] },
         { name: 'Утеплитель', meshes: insulation ? [insulation] : [] },
@@ -628,6 +669,7 @@
           : plain(end - start, H, ft, finish.color, { rough: 0.85 });
         finishLayer.position.set((start + end) / 2, H / 2, face + pt + ft / 2);
         group.add(finishLayer);
+        if (isYours('finish', state)) ghost([finishLayer]);
       }
 
       setSteps([

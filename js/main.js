@@ -78,18 +78,19 @@
     });
   });
 
-  /* ---------- вопросы ---------- */
+  /* ---------- вопросы и раскрывашки ---------- */
   // Высоту <details> CSS в Safari не анимирует, поэтому она считается здесь,
-  // а open снимается только после анимации закрытия. Класс открытого вопроса меняет значок сразу.
-  document.querySelectorAll('[data-faq] details').forEach((item) => {
+  // а open снимается только после анимации закрытия. Класс открытого блока (data-open-class) меняет значок сразу.
+  document.querySelectorAll('[data-faq] details, details[data-smooth]').forEach((item) => {
     const summary = item.querySelector('summary');
+    const openClass = item.dataset.openClass || 'faq__item--open';
     let animation = null;
     let closing = false;
 
     summary.addEventListener('click', (event) => {
       event.preventDefault();
       const opening = !item.open || closing;
-      item.classList.toggle('faq__item--open', opening);
+      item.classList.toggle(openClass, opening);
       if (reduceMotion.matches) {
         item.open = opening;
         return;
