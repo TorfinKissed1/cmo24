@@ -12,14 +12,14 @@
   <link rel="preload" href="fonts/fira-sans-400-cyr.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/hero.webp" as="image" media="(min-width: 769px)">
   <link rel="preload" href="img/hero-m.webp" as="image" media="(max-width: 768px)">
-  <link rel="stylesheet" href="css/base.css?v=20">
-  <link rel="stylesheet" href="css/form.css?v=20">
-  <link rel="stylesheet" href="css/hero.css?v=20">
-  <link rel="stylesheet" href="css/blocks.css?v=20">
-  <link rel="stylesheet" href="css/razrez.css?v=20">
-  <link rel="stylesheet" href="css/tehnadzor.css?v=20">
-  <link rel="stylesheet" href="css/eshche.css?v=20">
-  <link rel="stylesheet" href="css/popup.css?v=20">
+  <link rel="stylesheet" href="css/base.css?v=21">
+  <link rel="stylesheet" href="css/form.css?v=21">
+  <link rel="stylesheet" href="css/hero.css?v=21">
+  <link rel="stylesheet" href="css/blocks.css?v=21">
+  <link rel="stylesheet" href="css/razrez.css?v=21">
+  <link rel="stylesheet" href="css/tehnadzor.css?v=21">
+  <link rel="stylesheet" href="css/eshche.css?v=21">
+  <link rel="stylesheet" href="css/popup.css?v=21">
 </head>
 <body class="page page--with-bar">
 
@@ -575,6 +575,7 @@
               <li class="stage__work"><b class="stage__name">Технадзор</b><span class="stage__text">Принимает материалы и&nbsp;подписывает акты.</span></li>
             </ul>
             <p class="stage__note">Точную сумму фиксируем в&nbsp;договоре после замера.</p>
+            <a class="button button--primary stage__button" href="#kontakty" data-popup="popup-call" data-source="Ведём объект целиком">Обсудить объект целиком</a>
           </div>
         </li>
 
@@ -595,10 +596,6 @@
           </div>
         </li>
       </ol>
-
-      <div class="section__action">
-        <a class="button button--outline section__button" href="#kontakty" data-popup="popup-call" data-source="Ведём объект целиком">Обсудить объект целиком</a>
-      </div>
     </div>
   </section>
 
@@ -647,6 +644,7 @@
                 <label class="choice__item"><input class="choice__input" type="radio" name="floor_finish" value="linoleum"><span class="choice__box">Линолеум</span></label>
                 <label class="choice__item"><input class="choice__input" type="radio" name="floor_finish" value="none"><span class="choice__box">Пока не&nbsp;знаю</span></label>
               </div>
+              <p class="razrez__hint-text">На&nbsp;цену стяжки не&nbsp;влияет: покрытие кладёте вы, в&nbsp;разрезе оно для&nbsp;наглядности.</p>
             </fieldset>
             <details class="razrez__more" data-smooth data-open-class="razrez__more--open">
               <summary class="razrez__more-title">Знаю толщину стяжки</summary>
@@ -687,6 +685,7 @@
                 <label class="choice__item"><input class="choice__input" type="radio" name="wall_finish" value="plitka"><span class="choice__box">Плитка</span></label>
                 <label class="choice__item"><input class="choice__input" type="radio" name="wall_finish" value="none"><span class="choice__box">Пока не&nbsp;знаю</span></label>
               </div>
+              <p class="razrez__hint-text">На&nbsp;цену штукатурки не&nbsp;влияет. Обои и&nbsp;плитку кладёте вы, покраску можем взять под&nbsp;ключ.</p>
             </fieldset>
             <details class="razrez__more" data-smooth data-open-class="razrez__more--open">
               <summary class="razrez__more-title">Знаю толщину слоя</summary>
@@ -1274,9 +1273,9 @@
   </div>
 </dialog>
 
-<script src="js/form.js?v=20" defer></script>
-<script src="js/popup.js?v=20" defer></script>
-<script src="js/main.js?v=20" defer></script>
-<script src="js/razrez.js?v=20" defer></script>
+<script src="js/form.js?v=21" defer></script>
+<script src="js/popup.js?v=21" defer></script>
+<script src="js/main.js?v=21" defer></script>
+<script src="js/razrez.js?v=21" defer></script>
 </body>
 </html>

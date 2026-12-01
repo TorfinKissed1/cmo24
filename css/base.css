@@ -760,6 +760,15 @@ button {
   padding: 8px 12px max(8px, env(safe-area-inset-bottom));
   background: var(--color-navy);
   box-shadow: 0 -1px 0 var(--color-line-dark);
+  transition: transform var(--transition);
+}
+
+/* На 3D-разрезе панель уезжает вниз: там и так тесно от сцены и выбора. Скрывается после выезда,
+   чтобы до неё не доходил фокус с клавиатуры. Класс ставит main.js. */
+.mobile-bar--away {
+  visibility: hidden;
+  transform: translateY(100%);
+  transition: transform var(--transition), visibility 0s 0.3s;
 }
 
 .mobile-bar__call {

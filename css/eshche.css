@@ -143,6 +143,11 @@
   border-left: 3px solid var(--color-orange);
 }
 
+/* Кнопка на всю ширину карточки, как остальные кнопки страницы. */
+.stage__button {
+  width: 100%;
+}
+
 @media (hover: hover) {
   .stage__link:hover {
     color: var(--color-orange);

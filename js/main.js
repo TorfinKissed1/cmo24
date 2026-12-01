@@ -112,6 +112,16 @@
     });
   });
 
+  /* ---------- нижняя панель связи ---------- */
+  // Пока 3D-разрез занимает середину экрана, панель уезжает вниз и освобождает место пальцу.
+  const bar = document.querySelector('.mobile-bar');
+  const razrez = document.querySelector('[data-razrez]');
+  if (bar && razrez && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      bar.classList.toggle('mobile-bar--away', entry.isIntersecting);
+    }, { rootMargin: '-30% 0px -30% 0px' }).observe(razrez);
+  }
+
   /* ---------- цели Метрики на ссылках ---------- */
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-goal]');

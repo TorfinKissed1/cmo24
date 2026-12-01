@@ -2,7 +2,8 @@
 // подгружается, только когда до секции осталось немного прокрутки.
 (function () {
   // Путь к three.js от адреса этого файла: страница может лежать и в корне, и глубже.
-  const THREE_URL = new URL('vendor/three-0.187.0.min.js', document.currentScript.src).href;
+  // ?v= поднимать при пересборке three.js: старая копия из кеша без нужных классов уронит разрез.
+  const THREE_URL = new URL('vendor/three-0.187.0.min.js?v=2', document.currentScript.src).href;
 
   // Цены «от» с карточек услуг. На WordPress их задаёт администратор.
   const PRICE = {
@@ -324,6 +325,8 @@
     // Материалы и текстуры старой сборки живут до кадра с новой: иначе three.js освобождает шейдеры
     // и компилирует их заново, кадр после пересборки шёл 45-60 мс вместо 3.
     let trash = [];
+    // Тонкий контур по рёбрам слоёв, чтобы слои читались чётче. Материал общий на всю сцену и не освобождается.
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x071f47, transparent: true, opacity: 0.45 });
     let mode = null;
     const touch = window.matchMedia('(hover: none)').matches;
 
@@ -490,6 +493,11 @@
         material(side, w / sx, h / sy), material(side, w / sx, h / sy),
       ]);
       mesh.castShadow = mesh.receiveShadow = true;
+      return outline(mesh);
+    }
+
+    function outline(mesh) {
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), edgeMaterial));
       return mesh;
     }
 
@@ -506,14 +514,15 @@
       );
       mesh.castShadow = !opts.opacity;
       mesh.receiveShadow = true;
-      return mesh;
+      return outline(mesh);
     }
 
     // Слой, который остаётся клиенту, полупрозрачный: сразу видно, что делаем мы, а что он сам.
-    function ghost(meshes) {
+    // Утеплитель гасим слабее покрытия, трубы не гасим совсем: тонкие полупрозрачные трубы на плёнке пропадают.
+    function ghost(meshes, opacity) {
       meshes.forEach((mesh) => {
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        materials.forEach((material) => Object.assign(material, { transparent: true, opacity: 0.35, depthWrite: false }));
+        materials.forEach((material) => Object.assign(material, { transparent: true, opacity, depthWrite: false }));
         mesh.castShadow = false;
       });
     }
@@ -522,7 +531,7 @@
       group.traverse((object) => {
         if (object.geometry) object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        trash.push(...materials.filter(Boolean));
+        trash.push(...materials.filter((material) => material && material !== edgeMaterial));
       });
       group.clear();
       trash.push(...clones.splice(0));
@@ -609,8 +618,8 @@
         finishMeshes.push(layer, plinthBack, plinthLeft);
       }
 
-      if (isYours('prep', state)) ghost([insulation, pipe].filter(Boolean));
-      if (isYours('finish', state)) ghost(finishMeshes);
+      if (isYours('prep', state) && insulation) ghost([insulation], 0.65);
+      if (isYours('finish', state)) ghost(finishMeshes, 0.4);
 
       setSteps([
         { name: 'Демпферная лента', meshes: [tapeBack, tapeLeft] },
@@ -687,7 +696,7 @@
           : plain(end - start, H, ft, finish.color, { rough: 0.85 });
         finishLayer.position.set((start + end) / 2, H / 2, face + pt + ft / 2);
         group.add(finishLayer);
-        if (isYours('finish', state)) ghost([finishLayer]);
+        if (isYours('finish', state)) ghost([finishLayer], 0.4);
       }
 
       setSteps([
