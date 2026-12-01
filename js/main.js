@@ -1,4 +1,4 @@
-// Шапка, меню на телефоне, вкладки, вопросы, значки в углу, цели Метрики и появление блоков при прокрутке.
+// Шапка, меню на телефоне, вкладки, вопросы, цели Метрики и появление блоков при прокрутке.
 (function () {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -112,22 +112,6 @@
     });
   });
 
-  /* ---------- значки мессенджеров в углу ---------- */
-  // На компьютере видны, когда первый экран ушёл из вида и пока не видны контакты или подвал: там те же ссылки.
-  // До 1100 px вместо них нижняя панель, она в CSS.
-  const floating = document.querySelector('[data-float-contacts]');
-  if (floating && 'IntersectionObserver' in window) {
-    const watched = ['[data-hero]', '#kontakty', '.footer'].map((s) => document.querySelector(s)).filter(Boolean);
-    const inView = new Set();
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => (entry.isIntersecting ? inView.add(entry.target) : inView.delete(entry.target)));
-      floating.classList.toggle('float-contacts--visible', inView.size === 0);
-    }, { rootMargin: `-${header.offsetHeight + 24}px 0px 0px 0px` });
-    watched.forEach((el) => observer.observe(el));
-  } else if (floating) {
-    floating.classList.add('float-contacts--visible');
-  }
-
   /* ---------- цели Метрики на ссылках ---------- */
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-goal]');
@@ -187,10 +171,17 @@
             fragment.append(piece('split__piece', part));
             return;
           }
-          const word = document.createElement('span');
-          word.className = 'split__word';
-          [...part].forEach((char) => word.append(piece('split__char', char)));
-          fragment.append(word);
+          // Слово с дефисом режем после дефиса: целиком в неразрывном span «Онлайн-калькулятор»
+          // не переносится и выдавливает узкую карточку за край экрана.
+          // Без просмотра назад в регулярке: Safari до 16.4 на нём падает при разборе всего файла.
+          const chunks = part.split('-').map((chunk, i, all) => (i < all.length - 1 ? chunk + '-' : chunk)).filter(Boolean);
+          chunks.forEach((chunk, i) => {
+            const word = document.createElement('span');
+            word.className = 'split__word';
+            [...chunk].forEach((char) => word.append(piece('split__char', char)));
+            if (i) fragment.append(document.createElement('wbr'));
+            fragment.append(word);
+          });
         });
         child.replaceWith(fragment);
       });

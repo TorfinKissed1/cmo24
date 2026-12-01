@@ -977,12 +977,6 @@
   letter-spacing: 0.01em;
 }
 
-.contacts__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .contacts__form {
   flex: 1 1 520px;
 }
@@ -1218,11 +1212,6 @@
 
   .faq__buttons {
     max-width: none;
-  }
-
-  /* Мессенджеры столбиком во всю ширину, как кнопки в вопросах. */
-  .contacts__buttons {
-    flex-direction: column;
   }
 
   .objects {

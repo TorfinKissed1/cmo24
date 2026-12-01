@@ -199,7 +199,20 @@
       root.querySelector('[data-razrez-min="screed"]').textContent = min + ' мм';
     }
 
-    function update(workChanged = false) {
+    // Сцена собирается не чаще раза за кадр и только когда меняется видимое: площадь влияет лишь на цену.
+    let builtKey = '';
+    let sceneFrame = 0;
+    function rebuildScene() {
+      sceneFrame = 0;
+      const state = readState();
+      const { floorArea, wallArea, ...shape } = state;
+      const key = JSON.stringify(shape);
+      if (key === builtKey) return;
+      builtKey = key;
+      scene.update(state);
+    }
+
+    function update() {
       syncScreedMin();
       const state = readState();
       root.querySelectorAll('[data-razrez-group]').forEach((group) => {
@@ -210,11 +223,11 @@
       root.querySelector('[data-razrez-out="plaster"]').textContent = state.plaster + ' мм';
       renderPrice(state);
       renderLegend(state);
-      if (scene) scene.update(state, workChanged);
+      if (scene && !sceneFrame) sceneFrame = requestAnimationFrame(rebuildScene);
     }
 
-    form.addEventListener('input', (event) => update(event.target.name === 'rz_work'));
-    form.addEventListener('change', (event) => update(event.target.name === 'rz_work'));
+    // Только input: галочки, радио и ползунок шлют ещё и change, и разрез собирался бы дважды.
+    form.addEventListener('input', update);
 
     // Кнопка переносит вид работ и площадь в окно расчёта, остальное человек заполнит сам.
     // Без окон (браузер без <dialog>) те же данные уходят в форму расчёта ниже.
@@ -261,7 +274,7 @@
           replay: root.querySelector('[data-razrez-replay]'),
         });
         if (!scene) return showFallback();
-        scene.update(readState(), true);
+        rebuildScene();
       };
       script.onerror = showFallback;
       document.head.append(script);
@@ -308,9 +321,13 @@
 
     const textures = makeTextures(THREE);
     const clones = [];
+    // Материалы и текстуры старой сборки живут до кадра с новой: иначе three.js освобождает шейдеры
+    // и компилирует их заново, кадр после пересборки шёл 45-60 мс вместо 3.
+    let trash = [];
     let mode = null;
+    const touch = window.matchMedia('(hover: none)').matches;
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = renderer.domElement;
@@ -337,7 +354,7 @@
     const sun = new THREE.DirectionalLight(0xffffff, 2.6);
     sun.position.set(3, 5, 2.5);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.radius = 3;
     Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 15 });
     sun.shadow.bias = -0.0005;
@@ -362,6 +379,7 @@
       if (assembly) advanceAssembly(now);
       controls.update();
       renderer.render(scene, camera);
+      trash.splice(0).forEach((item) => item.dispose());
       if (assembly) requestRender();
     }
 
@@ -427,7 +445,7 @@
     seenObserver.observe(host);
     controls.addEventListener('change', requestRender);
     controls.addEventListener('start', () => hint.classList.add('razrez__hint--gone'), { once: true });
-    if (window.matchMedia('(hover: none)').matches) hint.textContent = 'Поверните пальцем вбок';
+    if (touch) hint.textContent = 'Поверните пальцем вбок';
 
     // На узкой сцене камера отходит дальше, чтобы разрез влез по ширине; направление взгляда не меняется.
     function fitCamera(reset) {
@@ -504,10 +522,10 @@
       group.traverse((object) => {
         if (object.geometry) object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach((material) => material && material.dispose());
+        trash.push(...materials.filter(Boolean));
       });
       group.clear();
-      clones.splice(0).forEach((texture) => texture.dispose());
+      trash.push(...clones.splice(0));
     }
 
     function buildFloor(state) {
@@ -552,7 +570,7 @@
         }
         const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.08);
         pipe = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, points.length * 40, r, 10, false),
+          new THREE.TubeGeometry(curve, points.length * 8, r, 8, false),
           new THREE.MeshStandardMaterial({ color: COLOR.pipe, roughness: 0.45 }),
         );
         pipe.castShadow = pipe.receiveShadow = true;
@@ -682,10 +700,10 @@
     }
 
     return {
-      update(state, workChanged) {
+      update(state) {
         clearGroup();
         if (state.work === 'styazhka') buildFloor(state); else buildWall(state);
-        const switched = workChanged || mode !== state.work;
+        const switched = mode !== state.work;
         if (switched) {
           mode = state.work;
           fitCamera(true);
