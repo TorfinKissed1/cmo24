@@ -129,8 +129,8 @@
       }
       sumEl.textContent = 'от ' + rub(per * area);
       perEl.textContent = 'от ' + rub(per) + '/м² × ' + area.toLocaleString('ru-RU') + ' м²';
-      const term = 'Работа на объекте: от ' + days(Math.ceil(area / PER_DAY[state.work])) + '.';
-      daysEl.textContent = floor ? term + ' Ходить можно через 12 часов.' : term;
+      const term = 'Срок от ' + days(Math.ceil(area / PER_DAY[state.work])) + '.';
+      daysEl.textContent = floor ? term + ' Ходить через 12 часов.' : term;
       badgeEl.textContent = sumEl.textContent;
       badgeEl.hidden = false;
     }

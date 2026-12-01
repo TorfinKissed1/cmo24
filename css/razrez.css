@@ -28,7 +28,7 @@
 .razrez__scene {
   position: relative;
   flex: 1 1 auto;
-  min-height: 460px;
+  min-height: 400px;
 }
 
 .razrez__canvas {
@@ -166,11 +166,11 @@
 
 .razrez__panel {
   display: flex;
-  flex: 0 0 420px;
+  flex: 0 0 400px;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   min-width: 0;
-  padding: var(--card-pad);
+  padding: 24px;
   color: var(--color-navy);
   background: var(--color-surface);
   border-radius: var(--radius);
@@ -179,7 +179,7 @@
 .razrez__group {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   animation: fade 0.3s ease-out;
 }
 
@@ -271,7 +271,7 @@
 /* Галочки здесь пункты настройки, а не мелкая строка согласия: текст крупнее и тёмный. */
 .razrez__check {
   align-items: center;
-  min-height: 40px;
+  min-height: 32px;
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--color-navy);
@@ -281,7 +281,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 20px;
+  padding-top: 14px;
   margin-top: auto;
   border-top: 1px solid var(--color-line);
 }
@@ -293,7 +293,7 @@
 
 .razrez__sum {
   font-family: var(--font-display);
-  font-size: 48px;
+  font-size: 42px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -339,7 +339,7 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
+  min-height: 40px;
   font-size: var(--fs-small);
   font-weight: 600;
   list-style: none;
@@ -388,8 +388,9 @@
 }
 
 .razrez__included {
-  gap: 6px;
-  margin-top: 10px;
+  flex-flow: row wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
   font-size: var(--fs-small);
   color: var(--color-text-muted);
 }
