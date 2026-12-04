@@ -339,22 +339,29 @@
   function createScene(THREE, host, ui) {
     const { hint, step, replay } = ui;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touch = window.matchMedia('(hover: none)').matches;
+    // Слабый телефон узнаём заранее по числу ядер и памяти: тени и сглаживание занимают около половины кадра.
+    // Safari память не сообщает, старый iPhone ловит замер кадров первой сборки (см. advanceAssembly).
+    const weak = touch && (navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4);
+    let simple = weak;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: !weak, alpha: true });
     } catch (error) {
       return null;
     }
 
     const textures = makeTextures(THREE);
-    const clones = [];
-    // Материалы и текстуры старой сборки живут до кадра с новой: иначе three.js освобождает шейдеры
+    // Материалы старой сборки живут до кадра с новой: иначе three.js освобождает шейдеры
     // и компилирует их заново, кадр после пересборки шёл 45-60 мс вместо 3.
     let trash = [];
     // Тонкий контур по рёбрам слоёв, чтобы слои читались чётче. Материал общий на всю сцену и не освобождается.
     const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x071f47, transparent: true, opacity: 0.45 });
+    // Материал с текстурой один на текстуру и живёт между пересборками: новый материал на каждую грань
+    // стоил слабому телефону большей части кадра после пересборки.
+    const surfaces = {};
+    const shared = new Set([edgeMaterial]);
     let mode = null;
-    const touch = window.matchMedia('(hover: none)').matches;
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
     renderer.shadowMap.enabled = true;
@@ -382,7 +389,7 @@
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8b9191, 2.4));
     const sun = new THREE.DirectionalLight(0xffffff, 2.6);
     sun.position.set(3, 5, 2.5);
-    sun.castShadow = true;
+    sun.castShadow = !weak;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.radius = 3;
     Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 15 });
@@ -393,6 +400,7 @@
     catcher.rotation.x = -Math.PI / 2;
     catcher.position.y = -SLAB - 0.001;
     catcher.receiveShadow = true;
+    catcher.visible = !weak;
     scene.add(catcher);
 
     const group = new THREE.Group();
@@ -435,13 +443,26 @@
     function playAssembly() {
       if (reduceMotion.matches || !steps.length) return finishAssembly();
       steps.forEach((s) => s.meshes.forEach((mesh) => { mesh.visible = false; }));
-      assembly = { start: performance.now(), from: new THREE.Vector3(...STEP_FROM[mode]) };
+      assembly = { start: performance.now(), from: new THREE.Vector3(...STEP_FROM[mode]), last: 0, frames: 0, slow: 0 };
       replay.hidden = true;
       requestRender();
     }
 
+    // Телефон не тянет сборку: дальше без теней и в обычном разрешении, слои и контуры остаются.
+    function simplify() {
+      simple = true;
+      sun.castShadow = false;
+      catcher.visible = false;
+      renderer.setPixelRatio(1);
+    }
+
     function advanceAssembly(now) {
       const t = (now - assembly.start) / 1000;
+      // Медленный кадр: экран на 60 Гц успел обновиться дважды. Считаем кадры, а не общее время:
+      // уход со вкладки даёт один долгий кадр.
+      if (assembly.last && now - assembly.last > 25) assembly.slow++;
+      assembly.last = now;
+      assembly.frames++;
       let current = '';
       steps.forEach((s, index) => {
         const k = (t - index * STEP_GAP) / STEP_DUR;
@@ -453,7 +474,10 @@
         });
       });
       showStep(current);
-      if (t > (steps.length - 1) * STEP_GAP + STEP_DUR + 0.8) finishAssembly();
+      if (t > (steps.length - 1) * STEP_GAP + STEP_DUR + 0.8) {
+        if (touch && !simple && assembly.slow > assembly.frames / 2) simplify();
+        finishAssembly();
+      }
     }
 
     function setSteps(list) {
@@ -501,23 +525,31 @@
     new ResizeObserver(resize).observe(host);
     resize();
 
-    function tex(base, repeatX, repeatY) {
-      const texture = base.clone();
-      texture.needsUpdate = true;
-      texture.repeat.set(repeatX, repeatY);
-      clones.push(texture);
-      return texture;
+    function surface(name) {
+      if (!surfaces[name]) {
+        surfaces[name] = new THREE.MeshStandardMaterial({ map: textures(name), roughness: 0.92, metalness: 0 });
+        shared.add(surfaces[name]);
+      }
+      return surfaces[name];
     }
 
-    // Брус с текстурой в метрах: tile = [ширина, высота] одного повтора.
+    // Брус с текстурой в метрах: side и top это имена текстур, tile = [ширина, высота] одного повтора.
+    // Повтор записан в UV граней, а не в текстуру: так материал общий для брусов любого размера.
     function box(w, h, d, side, tile, top = side) {
       const [sx, sy] = tile;
-      const material = (t, a, b) => new THREE.MeshStandardMaterial({ map: tex(t, a, b), roughness: 0.92, metalness: 0 });
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
-        material(side, d / sx, h / sy), material(side, d / sx, h / sy),
-        material(top, w / sx, d / sx), material(side, w / sx, d / sx),
-        material(side, w / sx, h / sy), material(side, w / sx, h / sy),
-      ]);
+      const geometry = new THREE.BoxGeometry(w, h, d);
+      const uv = geometry.attributes.uv;
+      const repeats = [
+        [d / sx, h / sy], [d / sx, h / sy],
+        [w / sx, d / sx], [w / sx, d / sx],
+        [w / sx, h / sy], [w / sx, h / sy],
+      ];
+      repeats.forEach(([rx, ry], face) => {
+        for (let i = face * 4; i < face * 4 + 4; i++) uv.setXY(i, uv.getX(i) * rx, uv.getY(i) * ry);
+      });
+      const s = surface(side);
+      // Одна текстура на весь брус рисуется за один вызов вместо шести.
+      const mesh = new THREE.Mesh(geometry, top === side ? s : [s, s, surface(top), s, s, s]);
       mesh.castShadow = mesh.receiveShadow = true;
       return outline(mesh);
     }
@@ -545,10 +577,11 @@
 
     // Слой, который остаётся клиенту, полупрозрачный: сразу видно, что делаем мы, а что он сам.
     // Утеплитель гасим слабее покрытия, трубы не гасим совсем: тонкие полупрозрачные трубы на плёнке пропадают.
+    // Материал копируется: с текстурой он общий с непрозрачными слоями.
     function ghost(meshes, opacity) {
+      const fade = (material) => Object.assign(material.clone(), { transparent: true, opacity, depthWrite: false });
       meshes.forEach((mesh) => {
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        materials.forEach((material) => Object.assign(material, { transparent: true, opacity, depthWrite: false }));
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(fade) : fade(mesh.material);
         mesh.castShadow = false;
       });
     }
@@ -557,10 +590,9 @@
       group.traverse((object) => {
         if (object.geometry) object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        trash.push(...materials.filter((material) => material && material !== edgeMaterial));
+        trash.push(...materials.filter((material) => material && !shared.has(material)));
       });
       group.clear();
-      trash.push(...clones.splice(0));
     }
 
     function buildFloor(state) {
@@ -569,11 +601,11 @@
       const innerW = W / 2 - x0, innerD = D / 2 - z0;
       const cx = (x0 + W / 2) / 2, cz = (z0 + D / 2) / 2;
 
-      const slab = box(W, SLAB, D, textures.concrete, [0.6, 0.6]);
+      const slab = box(W, SLAB, D, 'concrete', [0.6, 0.6]);
       slab.position.y = -SLAB / 2;
-      const back = box(W, WALL_H, WALL_T, textures.block, [0.8, 0.8]);
+      const back = box(W, WALL_H, WALL_T, 'block', [0.8, 0.8]);
       back.position.set(0, WALL_H / 2, -D / 2 + WALL_T / 2);
-      const left = box(WALL_T, WALL_H, D - WALL_T, textures.block, [0.8, 0.8]);
+      const left = box(WALL_T, WALL_H, D - WALL_T, 'block', [0.8, 0.8]);
       left.position.set(-W / 2 + WALL_T / 2, WALL_H / 2, WALL_T / 2);
       group.add(slab, back, left);
 
@@ -583,7 +615,7 @@
 
       if (state.insul) {
         const insH = 0.04 * V;
-        insulation = box(innerW, insH, innerD, textures.epsSide, [0.2, 0.2], textures.eps);
+        insulation = box(innerW, insH, innerD, 'epsSide', [0.2, 0.2], 'eps');
         insulation.position.set(cx, insH / 2, cz);
         group.add(insulation);
         y += insH;
@@ -615,7 +647,7 @@
       // Стяжка обрезана перед краем: под ней видны трубы и утеплитель.
       const sh = (state.screed / 1000) * V;
       const cut = (state.heat || state.insul) ? D / 2 - 0.62 : D / 2;
-      const screed = box(innerW, sh, cut - z0, textures.screedSide, [0.4, 0.4], textures.screedTop);
+      const screed = box(innerW, sh, cut - z0, 'screedSide', [0.4, 0.4], 'screedTop');
       screed.position.set(cx, y + sh / 2, (z0 + cut) / 2);
       group.add(screed);
 
@@ -633,7 +665,7 @@
         const fh = (finish.mm / 1000) * V;
         const fcut = cut - 0.4;
         const top = y + sh;
-        const layer = box(innerW, fh, fcut - z0, textures[finish.tex], [finish.tile, finish.tile]);
+        const layer = box(innerW, fh, fcut - z0, finish.tex, [finish.tile, finish.tile]);
         layer.position.set(cx, top + fh / 2, (z0 + fcut) / 2);
         const PH = 0.07, PT = 0.016;
         const plinthBack = plain(innerW, PH, PT, COLOR.plinth, { rough: 0.5 });
@@ -660,12 +692,12 @@
     function buildWall(state) {
       const W = 2.4, D = 1.6, H = 1.5, WT = 0.25;
       const [wallTex, wallTile] = {
-        gazoblok: [textures.gas, [1.2, 1.0]],
-        kirpich: [textures.brick, [0.52, 0.3]],
-        monolit: [textures.mono, [1.2, 1.2]],
+        gazoblok: ['gas', [1.2, 1.0]],
+        kirpich: ['brick', [0.52, 0.3]],
+        monolit: ['mono', [1.2, 1.2]],
       }[state.wall];
 
-      const floor = box(W, SLAB, D, textures.concrete, [0.6, 0.6], textures.screedTop);
+      const floor = box(W, SLAB, D, 'concrete', [0.6, 0.6], 'screedTop');
       floor.position.y = -SLAB / 2;
       const back = box(W, H, WT, wallTex, wallTile);
       back.position.set(0, H / 2, -D / 2 + WT / 2);
@@ -683,7 +715,7 @@
 
       const face = -D / 2 + WT + PRIMER_T;
       const pt = (state.plaster / 1000) * V;
-      const plaster = box(cut - start, H, pt, textures[state.mix], [0.5, 0.5]);
+      const plaster = box(cut - start, H, pt, state.mix, [0.5, 0.5]);
       plaster.position.set((start + cut) / 2, H / 2, face + pt / 2);
       group.add(plaster);
 
@@ -698,10 +730,12 @@
       let mesh = null;
       if (state.mesh) {
         const mw = 0.5, mh = H * 0.92;
+        const meshMap = textures('mesh');
+        meshMap.repeat.set(mw / 0.05, mh / 0.05);
         mesh = new THREE.Mesh(
           new THREE.PlaneGeometry(mw, mh),
           new THREE.MeshStandardMaterial({
-            map: tex(textures.mesh, mw / 0.05, mh / 0.05),
+            map: meshMap,
             transparent: true,
             roughness: 0.6,
             side: THREE.DoubleSide,
@@ -718,7 +752,7 @@
         const ft = (finish.mm / 1000) * V;
         const end = cut - 0.45;
         finishLayer = finish.tex
-          ? box(end - start, H, ft, textures[finish.tex], [finish.tile, finish.tile])
+          ? box(end - start, H, ft, finish.tex, [finish.tile, finish.tile])
           : plain(end - start, H, ft, finish.color, { rough: 0.85 });
         finishLayer.position.set((start + end) / 2, H / 2, face + pt + ft / 2);
         group.add(finishLayer);
@@ -749,7 +783,8 @@
     };
   }
 
-  // Текстуры рисуются на canvas: внешние картинки не нужны.
+  // Текстуры рисуются на canvas: внешние картинки не нужны. Каждая рисуется при первом обращении:
+  // разрезу пола нужны 7 из 17, остальные на слабом телефоне только задерживали бы появление сцены.
   function makeTextures(THREE) {
     function canvasTex(w, h, draw) {
       const canvas = document.createElement('canvas');
@@ -780,16 +815,16 @@
       }
     }
 
-    return {
-      concrete: canvasTex(256, 256, (g, w, h) => {
+    const recipes = {
+      concrete: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#9c9f9d'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 2600, ['#8a8d8b', '#aeb1af', '#7e8180'], 2);
       }),
-      screedSide: canvasTex(256, 256, (g, w, h) => {
+      screedSide: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#8f8b83'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 4200, ['#7d7970', '#a39f96', '#6f6b63', '#b3aea4'], 2.2);
       }),
-      screedTop: canvasTex(256, 256, (g, w, h) => {
+      screedTop: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#a6a39b'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 900, ['#9a978f', '#b2afa7'], 1.4);
         g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 5;
@@ -799,7 +834,7 @@
           g.stroke();
         }
       }),
-      eps: canvasTex(256, 256, (g, w, h) => {
+      eps: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#3e9f57'; g.fillRect(0, 0, w, h);
         const step = w / 4;
         for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
@@ -808,25 +843,25 @@
           g.fillStyle = '#5dc077'; g.beginPath(); g.arc(cx, cy, step * 0.3, 0, Math.PI * 2); g.fill();
         }
       }),
-      epsSide: canvasTex(128, 128, (g, w, h) => {
+      epsSide: () => canvasTex(128, 128, (g, w, h) => {
         g.fillStyle = '#4db066'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 300, ['#5cc073', '#43a05b'], 2);
       }),
-      block: canvasTex(512, 512, (g, w, h) => {
+      block: () => canvasTex(512, 512, (g, w, h) => {
         bond(g, w, h, 256, 128, 6, '#8e908d', (x, y, bw, bh) => { g.fillStyle = '#b9bbb8'; g.fillRect(x, y, bw, bh); });
         speckle(g, w, h, 9000, ['#9fa19e', '#cdcfcb', '#8c8e8b', '#d8d9d6'], 2.4);
       }),
-      gas: canvasTex(600, 500, (g, w, h) => {
+      gas: () => canvasTex(600, 500, (g, w, h) => {
         bond(g, w, h, 300, 125, 3, '#c8c8c0', (x, y, bw, bh) => { g.fillStyle = '#e2e2db'; g.fillRect(x, y, bw, bh); });
         speckle(g, w, h, 2200, ['#cfcfc7', '#bdbdb4'], 1.6);
       }),
-      brick: canvasTex(520, 300, (g, w, h) => {
+      brick: () => canvasTex(520, 300, (g, w, h) => {
         const tones = ['#a9482b', '#b4532f', '#9a3e26', '#b85f3a', '#a54d30'];
         let k = 0;
         bond(g, w, h, 260, 75, 10, '#cec8bd', (x, y, bw, bh) => { g.fillStyle = tones[k++ % tones.length]; g.fillRect(x, y, bw, bh); });
         speckle(g, w, h, 1500, ['rgba(0,0,0,.12)', 'rgba(255,255,255,.1)'], 2);
       }),
-      mono: canvasTex(512, 512, (g, w, h) => {
+      mono: () => canvasTex(512, 512, (g, w, h) => {
         g.fillStyle = '#a5a8a5'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 3500, ['#989b98', '#b3b6b3'], 1.8);
         g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; // стыки щитов опалубки
@@ -836,22 +871,22 @@
           g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); // следы от стяжек опалубки
         }
       }),
-      gyps: canvasTex(256, 256, (g, w, h) => {
+      gyps: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#ede3d3'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 500, ['#e3d8c6', '#f5ede1'], 1.4);
       }),
-      cem: canvasTex(256, 256, (g, w, h) => {
+      cem: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#aba89f'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 3000, ['#9c998f', '#bab7ae', '#8f8c83'], 1.8);
       }),
-      mesh: canvasTex(64, 64, (g, w, h) => {
+      mesh: () => canvasTex(64, 64, (g, w, h) => {
         g.clearRect(0, 0, w, h);
         g.strokeStyle = 'rgba(236,214,92,.95)'; g.lineWidth = 4;
         g.strokeRect(0, 0, w, h);
       }),
       // Ламинат: 4 ряда досок на 0,8 м, у каждого ряда один стык со сдвигом. Один тон на ряд,
       // иначе на краю повтора виден перепад цвета без шва.
-      laminat: canvasTex(512, 512, (g, w, h) => {
+      laminat: () => canvasTex(512, 512, (g, w, h) => {
         const tones = ['#b98a5a', '#a87b4d', '#c49a6c', '#b08154'];
         const ph = h / 4;
         for (let r = 0; r < 4; r++) {
@@ -871,28 +906,30 @@
           g.fillRect(0, y, w, 2); // шов между рядами
         }
       }),
-      tileFloor: canvasTex(256, 256, (g, w, h) => {
+      tileFloor: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#b4afa6'; g.fillRect(0, 0, w, h);
         g.fillStyle = '#d9d6cf'; g.fillRect(3, 3, w - 6, h - 6);
         speckle(g, w, h, 500, ['#cfccc4', '#e2dfd8'], 1.6);
       }),
-      linoleum: canvasTex(256, 256, (g, w, h) => {
+      linoleum: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#c8b597'; g.fillRect(0, 0, w, h);
         speckle(g, w, h, 1800, ['#bba98b', '#d3c2a5', '#c0ad8f'], 2.4);
       }),
-      oboi: canvasTex(256, 256, (g, w, h) => {
+      oboi: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#e8ddcc'; g.fillRect(0, 0, w, h);
         g.fillStyle = '#efe6d8';
         for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 14, h); // полосы
         speckle(g, w, h, 400, ['#ddd1bd'], 1.2);
       }),
       // Настенная плитка 30 × 30 см: четыре плитки на повтор 0,6 м.
-      tileWall: canvasTex(256, 256, (g, w, h) => {
+      tileWall: () => canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = '#cfcfca'; g.fillRect(0, 0, w, h);
         g.fillStyle = '#f3f3f0';
         for (const x of [0, w / 2]) for (const y of [0, h / 2]) g.fillRect(x + 2, y + 2, w / 2 - 4, h / 2 - 4);
       }),
     };
+    const made = {};
+    return (name) => made[name] || (made[name] = recipes[name]());
   }
 
   const razrezRoot = document.querySelector('[data-razrez]');
