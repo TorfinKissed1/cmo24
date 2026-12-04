@@ -376,6 +376,34 @@
   padding-bottom: 14px;
 }
 
+.razrez__breakdown-box {
+  margin-top: 6px;
+}
+
+.razrez__breakdown {
+  gap: 0;
+}
+
+.razrez__breakdown-row {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-muted);
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.razrez__breakdown-row:last-child {
+  border-bottom: 0;
+}
+
+.razrez__breakdown-sum {
+  font-family: var(--font-mono);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
 .razrez__days {
   margin-top: 6px;
   font-size: var(--fs-small);

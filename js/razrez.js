@@ -5,10 +5,9 @@
   // ?v= поднимать при пересборке three.js: старая копия из кеша без нужных классов уронит разрез.
   const THREE_URL = new URL('vendor/three-0.187.0.min.js?v=2', document.currentScript.src).href;
 
-  // Цены «от» с карточек услуг. На WordPress их задаёт администратор.
+  // Штукатурка: цены «от» с карточек услуг, своей сметы для неё пока нет. Стяжку считает js/smeta-styazhka.js.
+  // На WordPress цены задаёт администратор.
   const PRICE = {
-    screed: 490,
-    screedHeat: 550,
     gyps: 450,
     cem: 500,
   };
@@ -86,6 +85,8 @@
     const labelEl = root.querySelector('[data-razrez-label]');
     const daysEl = root.querySelector('[data-razrez-days]');
     const extraEl = root.querySelector('[data-razrez-extra]');
+    const breakdownBox = root.querySelector('[data-razrez-breakdown-box]');
+    const breakdownEl = root.querySelector('[data-razrez-breakdown]');
     const screedSlider = form.elements.screed;
     let scene = null;
 
@@ -112,15 +113,30 @@
         floorFinish: el.floor_finish.value,
         wallFinish: el.wall_finish.value,
         scope: el.scope.value,
+        method: el.method.value,
       };
+    }
+
+    function renderBreakdown(smeta) {
+      const rows = smeta.items.map((item) => [item.name, item.sum]);
+      if (smeta.subtotal < smeta.min) rows.push(['До минимального заказа', smeta.min - smeta.subtotal]);
+      breakdownEl.replaceChildren(...rows.map(([name, sum]) => {
+        const li = document.createElement('li');
+        li.className = 'razrez__breakdown-row';
+        const value = document.createElement('span');
+        value.className = 'razrez__breakdown-sum';
+        value.textContent = rub(sum);
+        li.append(name, value);
+        return li;
+      }));
     }
 
     function renderPrice(state) {
       const floor = state.work === 'styazhka';
-      const per = floor ? (state.heat ? PRICE.screedHeat : PRICE.screed) : PRICE[state.mix];
       const area = floor ? state.floorArea : state.wallArea;
-      labelEl.textContent = floor ? 'Стяжка с материалом' : 'Штукатурка с материалом';
+      labelEl.textContent = floor ? 'Стяжка под ключ, предварительно' : 'Штукатурка с материалом';
       extraEl.hidden = state.scope !== 'key';
+      breakdownBox.hidden = !floor || !area;
       if (!area) {
         sumEl.textContent = '-';
         perEl.textContent = 'Укажите площадь';
@@ -128,8 +144,18 @@
         badgeEl.hidden = true;
         return;
       }
-      sumEl.textContent = 'от ' + rub(per * area);
-      perEl.textContent = 'от ' + rub(per) + '/м² × ' + area.toLocaleString('ru-RU') + ' м²';
+      if (floor) {
+        const smeta = window.smetaStyazhka(state.method, area, state.screed);
+        sumEl.textContent = rub(smeta.total);
+        perEl.textContent = smeta.subtotal < smeta.min
+          ? 'Минимальный заказ ' + rub(smeta.min)
+          : rub(Math.round(smeta.total / area)) + '/м² при толщине ' + state.screed + ' мм';
+        renderBreakdown(smeta);
+      } else {
+        const per = PRICE[state.mix];
+        sumEl.textContent = 'от ' + rub(per * area);
+        perEl.textContent = 'от ' + rub(per) + '/м² × ' + area.toLocaleString('ru-RU') + ' м²';
+      }
       const term = 'Срок от ' + days(Math.ceil(area / PER_DAY[state.work])) + '.';
       daysEl.textContent = floor ? term + ' Ходить через 12 часов.' : term;
       badgeEl.textContent = sumEl.textContent;
@@ -206,7 +232,7 @@
     function rebuildScene() {
       sceneFrame = 0;
       const state = readState();
-      const { floorArea, wallArea, ...shape } = state;
+      const { floorArea, wallArea, method, ...shape } = state; // на вид сцены не влияют
       const key = JSON.stringify(shape);
       if (key === builtKey) return;
       builtKey = key;
